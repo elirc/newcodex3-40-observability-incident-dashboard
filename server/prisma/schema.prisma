@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum IncidentStatus {
+  INVESTIGATING
+  IDENTIFIED
+  MONITORING
+  RESOLVED
+}
+
+model Service {
+  id          String      @id @default(cuid())
+  name        String
+  ownerTeam   String
+  incidents   Incident[]
+  alertRules  AlertRule[]
+}
+
+model Incident {
+  id        String         @id @default(cuid())
+  serviceId String
+  service   Service        @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  title     String
+  severity  String
+  status    IncidentStatus @default(INVESTIGATING)
+  timeline  TimelineEvent[]
+  postmortem Postmortem?
+  createdAt DateTime       @default(now())
+  resolvedAt DateTime?
+}
+
+model TimelineEvent {
+  id         String   @id @default(cuid())
+  incidentId String
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  authorId   String
+  message    String
+  public     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model AlertRule {
+  id        String  @id @default(cuid())
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  metric    String
+  threshold Float
+  window    String
+  enabled   Boolean @default(true)
+}
+
+model Postmortem {
+  id         String   @id @default(cuid())
+  incidentId String   @unique
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  summary    String
+  actions    Json
+}
